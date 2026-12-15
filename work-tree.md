@@ -1,23 +1,24 @@
 ```
 └── 📁server-comercial-ch-vez-
     └── 📁config
-        ├── constans.go
+        ├── constants.go
     └── 📁controllers
-        ├── producto_controller.go
+        ├── categories_controller.go
     └── 📁database
         ├── database.go
     └── 📁middlewares
         ├── auth.go
     └── 📁models
-        ├── producto.go
+        ├── categories.go
     └── 📁routes
         ├── routes.go
     └── 📁services
-        ├── producto_service.go
+        ├── categories_service.go
     ├── .env
     ├── .gitignore
     ├── go.mod
     ├── go.sum
     ├── main.go
-    └── README.md
+    ├── README.md
+    └── work-tree.md
 ```
