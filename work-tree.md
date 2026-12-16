@@ -2,18 +2,29 @@
 └── 📁server-comercial-ch-vez-
     └── 📁config
         ├── constants.go
+        ├── env.go
     └── 📁controllers
+        ├── auth_controller.go
         ├── categories_controller.go
+        ├── products_controller.go
     └── 📁database
         ├── database.go
+        ├── redis.go
     └── 📁middlewares
         ├── auth.go
     └── 📁models
+        ├── auth.go
         ├── categories.go
+        ├── products.go
     └── 📁routes
+        ├── auth_routes.go
+        ├── categories_routes.go
+        ├── products_routes.go
         ├── routes.go
     └── 📁services
+        ├── auth_service.go
         ├── categories_service.go
+        ├── products_service.go
     ├── .env
     ├── .gitignore
     ├── go.mod
