@@ -10,7 +10,10 @@ import (
 )
 
 func main() {
+	config.LoadEnv()
+
 	database.Connect()
+	database.ConnectRedis()
 
 	router := routes.SetupRoutes()
 
