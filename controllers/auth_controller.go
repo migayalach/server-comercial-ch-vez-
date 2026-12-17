@@ -8,21 +8,20 @@ import (
 	"server-comercial-ch-vez/config"
 	"server-comercial-ch-vez/models"
 	"server-comercial-ch-vez/services"
+	"server-comercial-ch-vez/utils"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 // REGISTER
 func RegisterAuth(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	var credentials struct {
 		NickName string `json:"nickname"`
 		Password string `json:"password"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&credentials); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
@@ -33,25 +32,35 @@ func RegisterAuth(w http.ResponseWriter, r *http.Request) {
 
 	user, err := services.RegisterAuth(auth)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(user)
+	info := struct {
+		User   string `json:"user"`
+		Status bool   `json:"status"`
+	}{
+		User:   user.NickName,
+		Status: user.Status,
+	}
+
+	utils.SuccessResponse(
+		w,
+		http.StatusCreated,
+		"User registered successfully",
+		info,
+	)
 }
 
 // LOGIN
 func LoginAuth(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	var credentials struct {
 		NickName string `json:"nickname"`
 		Password string `json:"password"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&credentials); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
@@ -60,24 +69,24 @@ func LoginAuth(w http.ResponseWriter, r *http.Request) {
 		credentials.Password,
 	)
 	if err != nil {
-		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid credentials")
 		return
 	}
 
 	accessToken, err := services.GenerateAccessToken(auth)
 	if err != nil {
-		http.Error(w, "Error generating access token", http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error generating access token")
 		return
 	}
 
 	refreshToken, err := services.GenerateRefreshToken(auth)
 	if err != nil {
-		http.Error(w, "Error generating refresh token", http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error generating refresh token")
 		return
 	}
 
 	if err := services.StoreRefreshToken(auth.ID, refreshToken); err != nil {
-		http.Error(w, "Error storing refresh token", http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error storing refresh token")
 		return
 	}
 
@@ -91,26 +100,36 @@ func LoginAuth(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   int(config.REFRESH_TOKEN_DURATION.Seconds()),
 	})
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"user":         auth,
-		"access_token": accessToken,
-	})
+	info := struct {
+		User   string `json:"user"`
+		Status bool   `json:"status"`
+		Token  string `json:"accessToken"`
+	}{
+		User:   auth.NickName,
+		Status: auth.Status,
+		Token:  accessToken,
+	}
+
+	utils.SuccessResponse(
+		w,
+		http.StatusOK,
+		"Login successful",
+		info,
+	)
 }
 
 // REFRESH
 func RefreshAuth(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	cookie, err := r.Cookie("refresh_token")
 	if err != nil {
-		http.Error(w, "Refresh token not found", http.StatusUnauthorized)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Refresh token not found")
 		return
 	}
 
 	accessToken, refreshToken, err := services.RefreshAccessToken(cookie.Value)
 	if err != nil {
 		http.SetCookie(w, clearRefreshCookie())
-		http.Error(w, "Invalid refresh token", http.StatusUnauthorized)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid refresh token")
 		return
 	}
 
@@ -124,9 +143,18 @@ func RefreshAuth(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   int(config.REFRESH_TOKEN_DURATION.Seconds()),
 	})
 
-	json.NewEncoder(w).Encode(map[string]string{
-		"access_token": accessToken,
-	})
+	info := struct {
+		Token string `json:"accessToken"`
+	}{
+		Token: accessToken,
+	}
+
+	utils.SuccessResponse(
+		w,
+		http.StatusOK,
+		"Token refreshed successfully",
+		info,
+	)
 }
 
 // LOGOUT
@@ -134,43 +162,53 @@ func LogoutAuth(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("refresh_token")
 	if err != nil {
 		http.SetCookie(w, clearRefreshCookie())
-		w.WriteHeader(http.StatusNoContent)
+		utils.SuccessResponse(
+			w,
+			http.StatusOK,
+			"Session closed successfully",
+			nil,
+		)
 		return
 	}
 
 	token, err := services.ValidateRefreshToken(cookie.Value)
 	if err != nil || !token.Valid {
 		http.SetCookie(w, clearRefreshCookie())
-		w.WriteHeader(http.StatusNoContent)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid refresh token")
 		return
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		http.Error(w, "Invalid token", http.StatusUnauthorized)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid token")
 		return
 	}
 
 	userID, ok := claims["user_id"].(float64)
 	if !ok {
-		http.Error(w, "Invalid user ID", http.StatusUnauthorized)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid user ID")
 		return
 	}
 
-	// Verify that the token belongs to the active Redis session.
 	if err := services.CheckRefreshToken(int(userID), cookie.Value); err != nil {
 		http.SetCookie(w, clearRefreshCookie())
-		w.WriteHeader(http.StatusNoContent)
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid refresh token")
 		return
 	}
 
 	if err := services.LogoutAuth(int(userID)); err != nil {
-		http.Error(w, "Error closing session", http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error closing session")
 		return
 	}
 
 	http.SetCookie(w, clearRefreshCookie())
-	w.WriteHeader(http.StatusNoContent)
+
+	utils.SuccessResponse(
+		w,
+		http.StatusOK,
+		"Session closed successfully",
+		nil,
+	)
 }
 
 // CLEAR REFRESH COOKIE
