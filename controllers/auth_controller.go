@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"server-comercial-ch-vez/config"
 	"server-comercial-ch-vez/models"
@@ -15,11 +16,19 @@ import (
 func RegisterAuth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	var auth models.Auth
+	var credentials struct {
+		NickName string `json:"nickname"`
+		Password string `json:"password"`
+	}
 
-	if err := json.NewDecoder(r.Body).Decode(&auth); err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&credentials); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
+	}
+
+	auth := models.Auth{
+		NickName: strings.TrimSpace(credentials.NickName),
+		Password: credentials.Password,
 	}
 
 	user, err := services.RegisterAuth(auth)
@@ -47,7 +56,7 @@ func LoginAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	auth, err := services.LoginAuth(
-		credentials.NickName,
+		strings.TrimSpace(credentials.NickName),
 		credentials.Password,
 	)
 	if err != nil {
