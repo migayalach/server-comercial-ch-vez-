@@ -10,8 +10,10 @@
     └── 📁database
         ├── database.go
         ├── redis.go
+    └── 📁helpers
     └── 📁middlewares
         ├── auth.go
+        ├── logger.go
     └── 📁models
         ├── auth.go
         ├── categories.go
@@ -25,6 +27,10 @@
         ├── auth_service.go
         ├── categories_service.go
         ├── products_service.go
+    └── 📁tmp
+        ├── build-errors.log
+        ├── main
+    ├── .air.toml
     ├── .env
     ├── .gitignore
     ├── go.mod
