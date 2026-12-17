@@ -10,7 +10,7 @@ import (
 
 func GetCategories() ([]models.Category, error) {
 	rows, err := database.DB.Query(
-		"SELECT id, name, description, status FROM categories",
+		"SELECT id, name, description, status FROM categories ORDER BY id",
 	)
 	if err != nil {
 		return nil, err
