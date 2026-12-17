@@ -5,7 +5,7 @@ type Products struct {
 	Name         string  `json:"name"`
 	Description  string  `json:"description"`
 	Price        float64 `json:"price"`
-	Image        string  `json:"image"`
+	Image        *string `json:"image"`
 	Status       bool    `json:"status"`
 	CategoryID   int     `json:"category_id"`
 	CategoryName *string `json:"category_name,omitempty"`
