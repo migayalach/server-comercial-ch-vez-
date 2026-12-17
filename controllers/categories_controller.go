@@ -7,36 +7,43 @@ import (
 
 	"server-comercial-ch-vez/models"
 	"server-comercial-ch-vez/services"
+	"server-comercial-ch-vez/utils"
 )
 
 func GetCategories(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
+	page, limit := utils.GetPagination(r)
 
 	categories, err := services.GetCategories()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error retrieving categories")
 		return
 	}
 
-	json.NewEncoder(w).Encode(categories)
+	utils.PaginatedJSONResponse(
+		w,
+		r,
+		"Categories retrieved successfully",
+		categories,
+		len(categories),
+		page,
+		limit,
+	)
 }
 
 func GetCategoryByID(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Invalid category ID", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid category ID")
 		return
 	}
 
 	category, err := services.GetCategoryByID(id)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		utils.ErrorResponse(w, http.StatusNotFound, err.Error())
 		return
 	}
 
-	json.NewEncoder(w).Encode(category)
+	utils.InfoJSONResponse(w, "Category retrieved successfully", category)
 }
 
 func CreateCategory(w http.ResponseWriter, r *http.Request) {
@@ -56,8 +63,7 @@ func CreateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(createdCategory)
+	utils.InfoJSONResponse(w, "Category create successfully", createdCategory)
 }
 
 func UpdateCategory(w http.ResponseWriter, r *http.Request) {
@@ -83,21 +89,31 @@ func UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	json.NewEncoder(w).Encode(updatedCategory)
+	utils.InfoJSONResponse(w, "Category update successfully", updatedCategory)
 }
 
 func DeleteCategory(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Invalid category ID", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid category ID")
+		return
+	}
+
+	category, err := services.GetCategoryByID(id)
+	if err != nil {
+		utils.ErrorResponse(w, http.StatusNotFound, "Category not found")
 		return
 	}
 
 	err = services.DeleteCategory(id)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		utils.ErrorResponse(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	utils.InfoJSONResponse(
+		w,
+		"Category deleted successfully",
+		category,
+	)
 }
