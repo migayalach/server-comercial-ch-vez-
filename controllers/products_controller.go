@@ -15,14 +15,24 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 
 	products, err := services.GetProducts()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error retrieving products")
+		return
+	}
+
+	if len(products) == 0 {
+		utils.WarningResponse(
+			w,
+			http.StatusOK,
+			"No products found",
+			[]models.Products{},
+		)
 		return
 	}
 
 	utils.PaginatedJSONResponse(
 		w,
 		r,
-		"Product retrieved successfully",
+		"Products retrieved successfully",
 		products,
 		len(products),
 		page,
@@ -33,46 +43,51 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 func GetProductByID(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid product ID")
 		return
 	}
 
 	product, err := services.GetProductByID(id)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		utils.ErrorResponse(w, http.StatusNotFound, "Product not found")
 		return
 	}
 
-	utils.InfoJSONResponse(w, "Product retrieved successfully", product)
+	utils.SuccessResponse(
+		w,
+		http.StatusOK,
+		"Product retrieved successfully",
+		product,
+	)
 }
 
 func CreateProduct(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	var product models.Products
 
 	err := json.NewDecoder(r.Body).Decode(&product)
 	if err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
-	createProduct, err := services.CreateProduct(product)
+	createdProduct, err := services.CreateProduct(product)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error creating product")
 		return
 	}
 
-	utils.InfoJSONResponse(w, "Product create successfully", createProduct)
-
+	utils.SuccessResponse(
+		w,
+		http.StatusCreated,
+		"Product created successfully",
+		createdProduct,
+	)
 }
 
 func UpdateProduct(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid product ID")
 		return
 	}
 
@@ -80,29 +95,32 @@ func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 
 	err = json.NewDecoder(r.Body).Decode(&product)
 	if err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid JSON")
 		return
 	}
 
-	updateProduct, err := services.UpdateProduct(id, product)
+	updatedProduct, err := services.UpdateProduct(id, product)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		utils.ErrorResponse(w, http.StatusNotFound, "Product not found")
 		return
 	}
 
-	utils.InfoJSONResponse(w, "Product update successfully", updateProduct)
+	utils.SuccessResponse(
+		w,
+		http.StatusOK,
+		"Product updated successfully",
+		updatedProduct,
+	)
 }
 
 func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
-
 	if err != nil {
-		http.Error(w, "Invalid product ID", http.StatusBadRequest)
+		utils.ErrorResponse(w, http.StatusBadRequest, "Invalid product ID")
 		return
 	}
 
 	product, err := services.GetProductByID(id)
-
 	if err != nil {
 		utils.ErrorResponse(w, http.StatusNotFound, "Product not found")
 		return
@@ -110,12 +128,13 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 
 	err = services.DeleteProduct(id)
 	if err != nil {
-		utils.ErrorResponse(w, http.StatusInternalServerError, err.Error())
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error deleting product")
 		return
 	}
 
-	utils.InfoJSONResponse(
+	utils.SuccessResponse(
 		w,
+		http.StatusOK,
 		"Product deleted successfully",
 		product,
 	)
