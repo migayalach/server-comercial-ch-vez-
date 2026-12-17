@@ -10,7 +10,6 @@
     └── 📁database
         ├── database.go
         ├── redis.go
-    └── 📁helpers
     └── 📁middlewares
         ├── auth.go
         ├── logger.go
@@ -30,6 +29,9 @@
     └── 📁tmp
         ├── build-errors.log
         ├── main
+    └── 📁utils
+        ├── pagination.go
+        ├── response.go
     ├── .air.toml
     ├── .env
     ├── .gitignore
