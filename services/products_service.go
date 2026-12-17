@@ -13,6 +13,7 @@ func GetProducts() ([]models.Products, error) {
 			p.id,
 			c.id,
 			p.name,
+			c.name AS "categoryName",
 			p.description,
 			p.price,
 			p.image,
@@ -36,6 +37,7 @@ func GetProducts() ([]models.Products, error) {
 			&product.ID,
 			&product.CategoryID,
 			&product.Name,
+			&product.CategoryName,
 			&product.Description,
 			&product.Price,
 			&product.Image,
@@ -138,7 +140,7 @@ func UpdateProduct(id int, updateProduct models.Products) (models.Products, erro
 
 func DeleteProduct(id int) error {
 	result, err := database.DB.Exec(
-		"DELETE FROM products WHERE id = &1",
+		"DELETE FROM products WHERE id = $1",
 		id,
 	)
 
