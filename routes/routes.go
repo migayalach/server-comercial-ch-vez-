@@ -1,13 +1,17 @@
 package routes
 
-import "net/http"
+import (
+	"net/http"
 
-func SetupRoutes() *http.ServeMux {
+	"server-comercial-ch-vez/middlewares"
+)
+
+func SetupRoutes() http.Handler {
 	mux := http.NewServeMux()
 
 	CategoryRoutes(mux)
 	ProductRoutes(mux)
 	SetupAuthRoutes(mux)
 
-	return mux
+	return middlewares.LoggerMiddleware(mux)
 }
