@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"fmt"
 	"server-comercial-ch-vez/config"
 	"server-comercial-ch-vez/database"
 	"server-comercial-ch-vez/models"
@@ -57,20 +58,17 @@ func LoginAuth(nickname string, password string) (models.Auth, error) {
 	)
 
 	if err != nil {
-		return models.Auth{}, errors.New("invalid credentials")
+		return models.Auth{}, fmt.Errorf("database query: %w", err)
 	}
 
-	err = bcrypt.CompareHashAndPassword(
+	if err := bcrypt.CompareHashAndPassword(
 		[]byte(auth.Password),
 		[]byte(password),
-	)
-
-	if err != nil {
-		return models.Auth{}, errors.New("invalid credentials")
+	); err != nil {
+		return models.Auth{}, fmt.Errorf("bcrypt comparison: %w", err)
 	}
 
 	auth.Password = ""
-
 	return auth, nil
 }
 
