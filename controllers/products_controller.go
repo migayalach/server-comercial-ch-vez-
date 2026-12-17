@@ -3,13 +3,15 @@ package controllers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
+
 	"server-comercial-ch-vez/models"
 	"server-comercial-ch-vez/services"
-	"strconv"
+	"server-comercial-ch-vez/utils"
 )
 
 func GetProducts(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
+	page, limit := utils.GetPagination(r)
 
 	products, err := services.GetProducts()
 	if err != nil {
@@ -17,12 +19,18 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	json.NewEncoder(w).Encode(products)
+	utils.PaginatedJSONResponse(
+		w,
+		r,
+		"Product retrieved successfully",
+		products,
+		len(products),
+		page,
+		limit,
+	)
 }
 
 func GetProductByID(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
@@ -35,11 +43,12 @@ func GetProductByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	json.NewEncoder(w).Encode(product)
+	utils.InfoJSONResponse(w, "Product retrieved successfully", product)
 }
 
 func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+
 	var product models.Products
 
 	err := json.NewDecoder(r.Body).Decode(&product)
@@ -54,8 +63,8 @@ func CreateProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(createProduct)
+	utils.InfoJSONResponse(w, "Product create successfully", createProduct)
+
 }
 
 func UpdateProduct(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +90,7 @@ func UpdateProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	json.NewEncoder(w).Encode(updateProduct)
+	utils.InfoJSONResponse(w, "Product update successfully", updateProduct)
 }
 
 func DeleteProduct(w http.ResponseWriter, r *http.Request) {
@@ -92,11 +101,22 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = services.DeleteProduct(id)
+	product, err := services.GetProductByID(id)
+
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
+		utils.ErrorResponse(w, http.StatusNotFound, "Product not found")
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	err = services.DeleteProduct(id)
+	if err != nil {
+		utils.ErrorResponse(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	utils.InfoJSONResponse(
+		w,
+		"Product deleted successfully",
+		product,
+	)
 }
