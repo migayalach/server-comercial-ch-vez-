@@ -6,6 +6,7 @@
     └── 📁controllers
         ├── auth_controller.go
         ├── categories_controller.go
+        ├── magazine_controller.go
         ├── products_controller.go
     └── 📁database
         ├── database.go
@@ -16,15 +17,18 @@
     └── 📁models
         ├── auth.go
         ├── categories.go
+        ├── magazine.go
         ├── products.go
     └── 📁routes
         ├── auth_routes.go
         ├── categories_routes.go
+        ├── magazine.go
         ├── products_routes.go
         ├── routes.go
     └── 📁services
         ├── auth_service.go
         ├── categories_service.go
+        ├── magazine_service.go
         ├── products_service.go
     └── 📁tmp
         ├── build-errors.log
