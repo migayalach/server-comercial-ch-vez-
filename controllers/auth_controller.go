@@ -6,11 +6,10 @@ import (
 	"strings"
 
 	"server-comercial-ch-vez/config"
+	"server-comercial-ch-vez/middlewares"
 	"server-comercial-ch-vez/models"
 	"server-comercial-ch-vez/services"
 	"server-comercial-ch-vez/utils"
-
-	"github.com/golang-jwt/jwt/v5"
 )
 
 // REGISTER
@@ -85,8 +84,8 @@ func LoginAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := services.StoreRefreshToken(auth.ID, refreshToken); err != nil {
-		utils.ErrorResponse(w, http.StatusInternalServerError, "Error storing refresh token")
+	if err := services.StoreAccessToken(auth.ID, accessToken); err != nil {
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error storing access token")
 		return
 	}
 
@@ -159,44 +158,13 @@ func RefreshAuth(w http.ResponseWriter, r *http.Request) {
 
 // LOGOUT
 func LogoutAuth(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("refresh_token")
-	if err != nil {
-		http.SetCookie(w, clearRefreshCookie())
-		utils.SuccessResponse(
-			w,
-			http.StatusOK,
-			"Session closed successfully",
-			nil,
-		)
-		return
-	}
-
-	token, err := services.ValidateRefreshToken(cookie.Value)
-	if err != nil || !token.Valid {
-		http.SetCookie(w, clearRefreshCookie())
-		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid refresh token")
-		return
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
+	userID, ok := r.Context().Value(middlewares.UserIDKey).(int)
 	if !ok {
-		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid token")
+		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid user session")
 		return
 	}
 
-	userID, ok := claims["user_id"].(float64)
-	if !ok {
-		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid user ID")
-		return
-	}
-
-	if err := services.CheckRefreshToken(int(userID), cookie.Value); err != nil {
-		http.SetCookie(w, clearRefreshCookie())
-		utils.ErrorResponse(w, http.StatusUnauthorized, "Invalid refresh token")
-		return
-	}
-
-	if err := services.LogoutAuth(int(userID)); err != nil {
+	if err := services.LogoutAuth(userID); err != nil {
 		utils.ErrorResponse(w, http.StatusInternalServerError, "Error closing session")
 		return
 	}
