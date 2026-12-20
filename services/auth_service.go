@@ -38,7 +38,6 @@ func RegisterAuth(auth models.Auth) (models.Auth, error) {
 	}
 
 	auth.Password = ""
-
 	return auth, nil
 }
 
@@ -97,6 +96,34 @@ func GenerateRefreshToken(auth models.Auth) (string, error) {
 	return token.SignedString([]byte("REFRESH_SECRET_KEY"))
 }
 
+// STORE ACCESS TOKEN IN REDIS
+func StoreAccessToken(userID int, accessToken string) error {
+	return database.Redis.Set(
+		database.Ctx,
+		"access_token:"+strconv.Itoa(userID),
+		accessToken,
+		config.ACCESS_TOKEN_DURATION,
+	).Err()
+}
+
+// CHECK ACCESS TOKEN IN REDIS
+func CheckAccessToken(userID int, accessToken string) error {
+	storedToken, err := database.Redis.Get(
+		database.Ctx,
+		"access_token:"+strconv.Itoa(userID),
+	).Result()
+
+	if err != nil {
+		return errors.New("access token not found")
+	}
+
+	if storedToken != accessToken {
+		return errors.New("invalid access token")
+	}
+
+	return nil
+}
+
 // STORE REFRESH TOKEN IN REDIS
 func StoreRefreshToken(userID int, refreshToken string) error {
 	return database.Redis.Set(
@@ -118,7 +145,7 @@ func ValidateRefreshToken(tokenString string) (*jwt.Token, error) {
 	})
 }
 
-// GENERATE NEW ACCESS TOKEN AND ROTATE REFRESH TOKEN
+// REFRESH ACCESS TOKEN
 func RefreshAccessToken(tokenString string) (string, string, error) {
 	token, err := ValidateRefreshToken(tokenString)
 	if err != nil || !token.Valid {
@@ -137,7 +164,6 @@ func RefreshAccessToken(tokenString string) (string, string, error) {
 
 	id := int(userID)
 
-	// CHECK REFRESH TOKEN IN REDIS
 	storedToken, err := database.Redis.Get(
 		database.Ctx,
 		"refresh_token:"+strconv.Itoa(id),
@@ -167,7 +193,6 @@ func RefreshAccessToken(tokenString string) (string, string, error) {
 		return "", "", errors.New("user is inactive")
 	}
 
-	// GENERATE NEW TOKENS
 	accessToken, err := GenerateAccessToken(auth)
 	if err != nil {
 		return "", "", err
@@ -178,9 +203,12 @@ func RefreshAccessToken(tokenString string) (string, string, error) {
 		return "", "", err
 	}
 
-	// UPDATE REFRESH TOKEN IN REDIS
-	err = StoreRefreshToken(auth.ID, refreshToken)
-	if err != nil {
+	if err := StoreAccessToken(auth.ID, accessToken); err != nil {
+		return "", "", err
+	}
+
+	if err := StoreRefreshToken(auth.ID, refreshToken); err != nil {
+		LogoutAuth(auth.ID)
 		return "", "", err
 	}
 
@@ -191,10 +219,12 @@ func RefreshAccessToken(tokenString string) (string, string, error) {
 func LogoutAuth(userID int) error {
 	return database.Redis.Del(
 		database.Ctx,
+		"access_token:"+strconv.Itoa(userID),
 		"refresh_token:"+strconv.Itoa(userID),
 	).Err()
 }
 
+// CHECK REFRESH TOKEN
 func CheckRefreshToken(userID int, refreshToken string) error {
 	storedToken, err := database.Redis.Get(
 		database.Ctx,
