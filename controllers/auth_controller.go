@@ -89,6 +89,12 @@ func LoginAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := services.StoreRefreshToken(auth.ID, refreshToken); err != nil {
+		services.LogoutAuth(auth.ID)
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error storing refresh token")
+		return
+	}
+
 	http.SetCookie(w, &http.Cookie{
 		Name:     "refresh_token",
 		Value:    refreshToken,
