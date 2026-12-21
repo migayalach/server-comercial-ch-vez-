@@ -13,6 +13,7 @@ func SetupRoutes() http.Handler {
 	CategoryRoutes(mux)
 	ProductRoutes(mux)
 	SetupAuthRoutes(mux)
+	MagazineRoutes(mux)
 
 	// 404 - Page Not Found
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
