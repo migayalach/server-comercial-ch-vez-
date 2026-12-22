@@ -1,5 +1,7 @@
 ```
 └── 📁server-comercial-ch-vez-
+    └── 📁.vscode
+        ├── settings.json
     └── 📁config
         ├── constants.go
         ├── env.go
@@ -8,6 +10,7 @@
         ├── categories_controller.go
         ├── magazine_controller.go
         ├── products_controller.go
+        ├── profile_controller.go
     └── 📁database
         ├── database.go
         ├── redis.go
@@ -19,17 +22,20 @@
         ├── categories.go
         ├── magazine.go
         ├── products.go
+        ├── profile.go
     └── 📁routes
         ├── auth_routes.go
         ├── categories_routes.go
         ├── magazine.go
         ├── products_routes.go
+        ├── profile_routes.go
         ├── routes.go
     └── 📁services
         ├── auth_service.go
         ├── categories_service.go
         ├── magazine_service.go
         ├── products_service.go
+        ├── profile_services.go
     └── 📁tmp
         ├── build-errors.log
         ├── main
