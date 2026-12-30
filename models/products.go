@@ -10,3 +10,10 @@ type Products struct {
 	CategoryID   int     `json:"category_id"`
 	CategoryName *string `json:"category_name,omitempty"`
 }
+
+type ActiveProducts struct {
+	CategoryName *string `json:"category_name"`
+	Name         string  `json:"name"`
+	Description  string  `json:"description"`
+	Price        float64 `json:"price"`
+}
