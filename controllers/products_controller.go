@@ -10,6 +10,22 @@ import (
 	"server-comercial-ch-vez/utils"
 )
 
+func GetActiveProducts(w http.ResponseWriter, r *http.Request) {
+	products, err := services.GetActiveProducts()
+
+	if err != nil {
+		utils.ErrorResponse(w, http.StatusInternalServerError, "Error retrieving active products")
+		return
+	}
+
+	utils.SuccessResponse(
+		w,
+		http.StatusOK,
+		"Active products retrieved successfully",
+		products,
+	)
+}
+
 func GetProducts(w http.ResponseWriter, r *http.Request) {
 	page, limit := utils.GetPagination(r)
 
