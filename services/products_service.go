@@ -7,6 +7,47 @@ import (
 	"server-comercial-ch-vez/models"
 )
 
+func GetActiveProducts() ([]models.ActiveProducts, error) {
+	rows, err := database.DB.Query(`
+		SELECT
+			p.name,
+			c.name AS "categoryName",
+			p.description,
+			p.price
+		FROM products p
+		INNER JOIN categories c ON p.category_id = c.id
+		WHERE p.status = TRUE
+		AND c.status = TRUE;
+	`)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	var products []models.ActiveProducts
+
+	for rows.Next() {
+		var product models.ActiveProducts
+
+		err := rows.Scan(
+			&product.Name,
+			&product.CategoryName,
+			&product.Description,
+			&product.Price,
+		)
+
+		if err != nil {
+			return nil, err
+		}
+
+		products = append(products, product)
+	}
+
+	return products, rows.Err()
+}
+
 func GetProducts() ([]models.Products, error) {
 	rows, err := database.DB.Query(`
 		SELECT
