@@ -16,6 +16,7 @@
         ├── redis.go
     └── 📁middlewares
         ├── auth.go
+        ├── cors.go
         ├── logger.go
     └── 📁models
         ├── auth.go
@@ -33,6 +34,7 @@
     └── 📁services
         ├── auth_service.go
         ├── categories_service.go
+        ├── cloudinary_service.go
         ├── magazine_service.go
         ├── products_service.go
         ├── profile_services.go
