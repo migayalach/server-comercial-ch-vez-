@@ -8,6 +8,7 @@
     └── 📁controllers
         ├── auth_controller.go
         ├── categories_controller.go
+        ├── dashboard_controller.go
         ├── magazine_controller.go
         ├── products_controller.go
         ├── profile_controller.go
@@ -21,12 +22,14 @@
     └── 📁models
         ├── auth.go
         ├── categories.go
+        ├── dashboard.go
         ├── magazine.go
         ├── products.go
         ├── profile.go
     └── 📁routes
         ├── auth_routes.go
         ├── categories_routes.go
+        ├── dashboard_route.go
         ├── magazine.go
         ├── products_routes.go
         ├── profile_routes.go
@@ -35,6 +38,7 @@
         ├── auth_service.go
         ├── categories_service.go
         ├── cloudinary_service.go
+        ├── dashboard_service.go
         ├── magazine_service.go
         ├── products_service.go
         ├── profile_services.go
