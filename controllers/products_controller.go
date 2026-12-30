@@ -126,9 +126,25 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if product.Image != nil && *product.Image != "" {
+		err = services.DeleteCloudinaryImage(*product.Image)
+		if err != nil {
+			utils.ErrorResponse(
+				w,
+				http.StatusInternalServerError,
+				"Error deleting product image",
+			)
+			return
+		}
+	}
+
 	err = services.DeleteProduct(id)
 	if err != nil {
-		utils.ErrorResponse(w, http.StatusInternalServerError, "Error deleting product")
+		utils.ErrorResponse(
+			w,
+			http.StatusInternalServerError,
+			"Error deleting product",
+		)
 		return
 	}
 
